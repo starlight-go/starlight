@@ -75,3 +75,26 @@ a = m.getBool()
 	_, err := starlight.Eval(code, globals, nil)
 	expectErr(t, err, "starlight_struct<*convert_test.mega> has no .getBool field or method")
 }
+
+func TestUnexportedStructField(t *testing.T) {
+	type child struct{ Name string }
+	type parent struct {
+		Public *child
+		hidden *child
+	}
+	value := &parent{Public: &child{"public"}, hidden: &child{"hidden"}}
+	var received *child
+	globals := map[string]interface{}{
+		"value": value,
+		"take":  func(c *child) { received = c },
+	}
+	if _, err := starlight.Eval([]byte("take(value.Public)"), globals, nil); err != nil {
+		t.Fatal(err)
+	}
+	if received != value.Public {
+		t.Fatal("expected to receive the exported field")
+	}
+	if _, err := starlight.Eval([]byte("take(value.hidden)"), globals, nil); err == nil || !strings.Contains(err.Error(), "unexported field") {
+		t.Fatalf("expected an error for the unexported field, got %v", err)
+	}
+}
