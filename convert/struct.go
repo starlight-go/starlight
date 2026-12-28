@@ -41,6 +41,9 @@ func (g *GoStruct) Attr(name string) (starlark.Value, error) {
 	}
 	field := v.FieldByName(name)
 	if field.Kind() != reflect.Invalid {
+		if !field.CanInterface() {
+			return nil, fmt.Errorf("cannot access unexported field %q", name)
+		}
 		return toValue(field)
 	}
 	return nil, nil
